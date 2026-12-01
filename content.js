@@ -52,5 +52,22 @@ function markdown(value){
  }).join('');
  return html.replace(/\uE000(\d+)\uE001/g,(_,index)=>tokens[+index]??'');
 }
-globalThis.ArchiveContent={markdown,highlight};
+function examTitle(entry){
+ const fallback={yearLabel:entry.examYear+'년',title:entry.title};
+ const match=entry.title.match(/^((?:\d{4}\s*년?\s*[,，·~–-]\s*)*\d{4})\s*년\s+(.+)$/);
+ if(!match)return fallback;
+ const years=[...new Set(match[1].match(/\d{4}/g).map(Number))].sort((a,b)=>a-b);
+ if(!years.includes(entry.examYear)||years.some(year=>year<1900||year>2100))return fallback;
+ const range=/[~–-]/.test(match[1]);
+ if(range&&(years.length!==2||/[,，·]/.test(match[1])))return fallback;
+ const continuous=years.every((year,index)=>!index||year===years[index-1]+1);
+ const label=years.length>1&&(continuous||range)?years[0]+'–'+years.at(-1):years.join(' · ');
+ return {yearLabel:label+'년',title:match[2]};
+}
+function cardTitle(entry){
+ if(!entry.questions)return escape(entry.title);
+ const title=examTitle(entry);
+ return '<span class="exam-year-label">'+escape(title.yearLabel)+'</span>'+escape(title.title);
+}
+globalThis.ArchiveContent={markdown,highlight,examTitle,cardTitle};
 })();
