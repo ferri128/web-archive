@@ -141,3 +141,33 @@ header > .avatar{margin-left:auto}
   .question-solution .prose{padding:0 4px 8px}
   .solution-controls{flex-wrap:wrap;margin:12px 0 18px}
 }
+
+/* Stage 2: backup actions, history restore dialog, draft recovery banner. */
+
+.backup-actions{flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:8px}
+.backup-actions button{padding:2px 0;white-space:nowrap;line-height:1.5}
+
+#historyDialog{width:min(640px,94vw)}
+.history-list,#historyList{max-height:52vh;overflow:auto;margin-top:14px}
+.history-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #d5e1f4}
+.history-row:last-child{border-bottom:0}
+.history-row>div{min-width:0}
+.history-row time{display:block;font-size:14px;font-weight:600;color:#293b56}
+.history-row .muted{display:block;margin-top:3px;font-size:12px;line-height:1.5;color:#6e84a5}
+.history-row button{flex:0 0 auto;white-space:nowrap}
+
+.draft-banner[hidden]{display:none!important}
+.draft-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 15px;border:1px solid #9fb9e6;border-left:4px solid #3168d5;border-radius:7px;background:#eef4ff;color:#2f4a78;font-size:13px;line-height:1.6;margin-bottom:16px}
+.draft-banner>span{flex:1 1 220px;min-width:0}
+.draft-banner>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.draft-banner button{white-space:nowrap}
+.draft-banner .secondary{padding:7px 14px;font-size:12px;background:#f7f9fd}
+
+@media(max-width:720px){
+  .history-row{flex-wrap:wrap;padding:12px 0}
+  .history-row>div{flex:1 1 100%}
+  .history-row button{width:100%}
+  .draft-banner{padding:12px}
+  .draft-banner>div{width:100%}
+  .draft-banner>div button{flex:1 1 0}
+}
