@@ -116,8 +116,7 @@ header > .avatar{margin-left:auto}
 #editor .is-code textarea::selection{background:#3168d540}
 .syntax-keyword{color:#8734b5}.syntax-type{color:#176c9d}.syntax-builtin{color:#985a12}.syntax-string{color:#247044}.syntax-comment{color:#647589;font-style:italic}.syntax-number{color:#b35317}.syntax-function{color:#215ca8}.syntax-directive{color:#9b3f71}
 
-/* Stage 1 UX: unsolved badge, missing-record state, collapsed solutions. */
-.tag.unsolved{background:#fff1f4;color:#9f2f4a;border:1px solid #efc3cd;padding:1px 7px;font-weight:600;white-space:nowrap}
+/* Stage 1 UX: missing-record state, collapsed solutions. */
 
 .reader-missing{margin:48px auto 0;max-width:520px;padding:56px 24px;border:1px dashed #c9d6ec;border-radius:7px;background:linear-gradient(120deg,#ebf1fa,#f7f9fd);text-align:center}
 .reader-missing .reader-title{font-size:20px;line-height:1.5;color:#2f4a78;margin:0 0 12px}

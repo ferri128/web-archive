@@ -7,12 +7,6 @@ let filter=null,view='all';
 const subject=id=>state.subjects.find(s=>s.id===id)?.name||'과목 없음';
 const markdown=value=>ArchiveContent.markdown(value);
 const date=value=>{if(value==null||value==='')return '';const d=new Date(value);return isNaN(d)?'':d.toLocaleDateString('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit'});};
-const hasSolution=s=>!!String(s||'').replace(/^(`{3,})[a-z0-9+#-]*\n([\s\S]*)\n\1$/i,'$2').trim();
-const unsolvedCount=entry=>entry.questions?entry.questions.filter(q=>!hasSolution(q.solution)).length:(entry.type==='note'||hasSolution(entry.solution)?0:1);
-function unsolvedTag(entry){
- const count=unsolvedCount(entry);
- return count?`<span class="tag unsolved">미풀이 ${count}</span>`:'';
-}
 const solutionPreferenceKey='galpi_expand_solutions';
 function solutionsExpanded(){
  try{return localStorage.getItem(solutionPreferenceKey)==='true';}catch{return false;}
@@ -32,7 +26,7 @@ function render(){
  $$('.nav').forEach(b=>b.classList.toggle('active',b.dataset.view===view&&!filter));
  renderTree();
  const query=$('#search').value.trim().toLocaleLowerCase(),type=$('#typeFilter').value;
- const entries=state.entries.filter(e=>(!filter||Object.entries(filter).every(([key,value])=>e[key]===value))&&(view!=='star'||e.starred)&&(!type||(type==='unsolved'?unsolvedCount(e)>0:type==='bundle'?!!e.questions:e.type===type&&!e.questions))&&(!query||[e.title,e.examYear||'',e.body,e.solution,e.tags,subject(e.subject),...(e.questions||[]).flatMap(q=>[q.body,q.solution])].join(' ').toLocaleLowerCase().includes(query)));
+ const entries=state.entries.filter(e=>(!filter||Object.entries(filter).every(([key,value])=>e[key]===value))&&(view!=='star'||e.starred)&&(!type||(type==='bundle'?!!e.questions:e.type===type&&!e.questions))&&(!query||[e.title,e.examYear||'',e.body,e.solution,e.tags,subject(e.subject),...(e.questions||[]).flatMap(q=>[q.body,q.solution])].join(' ').toLocaleLowerCase().includes(query)));
  const sort=$('#sort').value;
  entries.sort((a,b)=>{
   if(sort==='title')return a.title.localeCompare(b.title,'ko');
@@ -45,7 +39,7 @@ function render(){
  $('#listTitle').innerHTML=esc(title)+` <span>${entries.length}</span>`;$('#crumb').textContent=filter?`${filter.year}학년 / ${filter.semester}학기 / ${title}`:title;
  $('#activeFilter').innerHTML=filter?'<button id="clearFilter">'+filter.year+'학년 · '+filter.semester+'학기 · '+esc(subject(filter.subject))+' · '+names[filter.exam]+'　×</button>':'';
  if($('#clearFilter'))$('#clearFilter').onclick=()=>{filter=null;render();};
- $('#entries').innerHTML=entries.length?entries.map(e=>`<article class="card" role="button" tabindex="0" data-id="${esc(e.id)}" aria-label="${esc(e.title)} 읽기"><div class="card-top"><span class="pill ${e.type}">${e.questions?'연도별 기출':names[e.type]}</span>${e.starred?'<span class="star on" aria-label="책갈피">★</span>':''}</div><h3>${ArchiveContent.cardTitle(e)}</h3><div class="card-path">${e.year}학년 · ${e.semester}학기 · ${esc(subject(e.subject))} · ${names[e.exam]}</div><div class="tags">${e.questions?`<span class="tag">문제 ${e.questions.length}개</span>`:''}${unsolvedTag(e)}${e.tags.split(',').map(t=>t.trim()).filter(Boolean).slice(0,4).map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div><div class="card-bottom">${date(e.updated)}</div></article>`).join(''):'<div class="empty"><h3>표시할 기록이 없습니다.</h3><p>검색어나 과목을 바꾸어 확인해보세요.</p></div>';
+ $('#entries').innerHTML=entries.length?entries.map(e=>`<article class="card" role="button" tabindex="0" data-id="${esc(e.id)}" aria-label="${esc(e.title)} 읽기"><div class="card-top"><span class="pill ${e.type}">${e.questions?'연도별 기출':names[e.type]}</span>${e.starred?'<span class="star on" aria-label="책갈피">★</span>':''}</div><h3>${ArchiveContent.cardTitle(e)}</h3><div class="card-path">${e.year}학년 · ${e.semester}학기 · ${esc(subject(e.subject))} · ${names[e.exam]}</div><div class="tags">${e.questions?`<span class="tag">문제 ${e.questions.length}개</span>`:''}${e.tags.split(',').map(t=>t.trim()).filter(Boolean).slice(0,4).map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div><div class="card-bottom">${date(e.updated)}</div></article>`).join(''):'<div class="empty"><h3>표시할 기록이 없습니다.</h3><p>검색어나 과목을 바꾸어 확인해보세요.</p></div>';
  $$('.card').forEach(card=>{card.onclick=()=>openReader(card.dataset.id);card.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openReader(card.dataset.id);}};});
 }
 function openReader(id){
