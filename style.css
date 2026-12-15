@@ -115,3 +115,30 @@ header > .avatar{margin-left:auto}
 #editor .is-code textarea::placeholder{color:#7b8aa3;-webkit-text-fill-color:#7b8aa3}
 #editor .is-code textarea::selection{background:#3168d540}
 .syntax-keyword{color:#8734b5}.syntax-type{color:#176c9d}.syntax-builtin{color:#985a12}.syntax-string{color:#247044}.syntax-comment{color:#647589;font-style:italic}.syntax-number{color:#b35317}.syntax-function{color:#215ca8}.syntax-directive{color:#9b3f71}
+
+/* Stage 1 UX: unsolved badge, missing-record state, collapsed solutions. */
+.tag.unsolved{background:#fff1f4;color:#9f2f4a;border:1px solid #efc3cd;padding:1px 7px;font-weight:600;white-space:nowrap}
+
+.reader-missing{margin:48px auto 0;max-width:520px;padding:56px 24px;border:1px dashed #c9d6ec;border-radius:7px;background:linear-gradient(120deg,#ebf1fa,#f7f9fd);text-align:center}
+.reader-missing .reader-title{font-size:20px;line-height:1.5;color:#2f4a78;margin:0 0 12px}
+.reader-missing p{font-size:14px;line-height:1.7;color:#5f7699;max-width:380px;margin:0 auto 26px}
+.reader-missing .primary{font-size:13px;padding:11px 24px}
+.reader-missing .primary:focus-visible{outline-offset:3px}
+
+.question-solution{border:1px solid transparent;transition:background .2s,border-color .2s}
+.question-solution summary{cursor:pointer;padding:6px 0;border-radius:4px;list-style-position:inside;transition:color .15s}
+.question-solution summary:hover{color:#2454b4}
+.question-solution:not([open]):hover{background:#e6eefd;border-color:#cfddf2}
+.question-solution[open]{background:#f0f5ff;border-color:#d4e2f9;padding-bottom:6px}
+.question-solution[open]>summary{margin-bottom:8px;border-bottom:1px solid #d6e2f5;border-radius:0}
+
+@media(max-width:720px){
+  .reader-missing{margin-top:24px;padding:40px 18px}
+  .reader-missing .reader-title{font-size:18px}
+  .reader-missing .primary{width:100%;max-width:280px}
+  .bundle-question{padding:18px 0}
+  .question-solution{margin-top:14px;padding:6px 10px}
+  .question-solution summary{padding:9px 0}
+  .question-solution .prose{padding:0 4px 8px}
+  .solution-controls{flex-wrap:wrap;margin:12px 0 18px}
+}

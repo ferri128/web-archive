@@ -13,14 +13,14 @@
  }
  function root(){let node=document.querySelector('#printDocument');if(!node){node=document.createElement('section');node.id='printDocument';document.body.append(node);}return node;}
  function fitMath(){const node=root();node.classList.add('print-measuring');for(const display of node.querySelectorAll('.katex-display')){const formula=display.querySelector('.katex');if(!formula)continue;formula.style.fontSize='1em';const math=formula.querySelector('.katex-html'),available=display.clientWidth,width=math?.getBoundingClientRect().width||0;if(width>available&&available>0)formula.style.fontSize=(available/width*.98)+'em';}node.classList.remove('print-measuring');}
- function prepare(){if(!current||!ArchiveReader.isOpen())return;if(preparedFor?.entry!==current.entry||preparedFor?.mode!==mode){root().innerHTML=build(current.entry,current.subject,mode);preparedFor={entry:current.entry,mode};}document.body.classList.add('printing-archive');fitMath();}
+ function prepare(){if(!current||!ArchiveReader.isOpen()||!document.querySelector('#printControls'))return;if(preparedFor?.entry!==current.entry||preparedFor?.mode!==mode){root().innerHTML=build(current.entry,current.subject,mode);preparedFor={entry:current.entry,mode};}document.body.classList.add('printing-archive');fitMath();}
  function cleanup(){document.body.classList.remove('printing-archive');const node=document.querySelector('#printDocument');if(node)node.innerHTML='';preparedFor=null;printing=false;const button=document.querySelector('#printArchive');if(button)button.disabled=false;}
  async function print(){
   if(printing||!current)return;printing=true;
   const button=document.querySelector('#printArchive'),feedback=document.querySelector('#printFeedback');button.disabled=true;feedback.textContent='인쇄용 수식과 이미지를 준비하고 있습니다…';
   try{
-   prepare();await document.fonts.ready;
-   await Promise.all([...root().querySelectorAll('img')].map(image=>image.decode()));
+   prepare();await document.fonts?.ready;
+   await Promise.all([...root().querySelectorAll('img')].map(image=>image.decode().catch(()=>{})));
    fitMath();feedback.textContent='';button.disabled=false;printing=false;window.print();
   }catch(error){cleanup();feedback.textContent='인쇄 준비 중 오류가 발생했습니다. 이미지가 정상적으로 표시되는지 확인하고 다시 시도해주세요.';}
   finally{button.disabled=false;printing=false;}
