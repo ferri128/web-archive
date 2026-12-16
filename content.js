@@ -43,9 +43,11 @@ function markdown(value){
   const token='\uE000'+tokens.length+'\uE001';tokens.push(html);return token;
  });
  const html=text.split('\n').map(line=>{
-  let body=escape(line).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+  let body=escape(line).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g,'<em>$1</em>');
   if(line.startsWith('## '))return '<h4>'+body.slice(3)+'</h4>';
   if(line.startsWith('# '))return '<h3>'+body.slice(2)+'</h3>';
+  if(line.startsWith('> '))return '<blockquote>'+body.slice(5)+'</blockquote>';
+  if(/^\d+\. /.test(line))return '<p class="ordered">'+body+'</p>';
   if(line.startsWith('- '))return '<p class="bullet">• '+body.slice(2)+'</p>';
   if(/^\uE000\d+\uE001$/.test(line))return body;
   return '<p>'+(body||'<br>')+'</p>';
