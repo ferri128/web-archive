@@ -1,0 +1,32 @@
+/* Pretendard subset (Regular 400, Medium 500, SemiBold 600, Bold 700) — SIL OFL 1.1 (see ./LICENSE) */
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('./Pretendard-Regular.subset.woff2?v=01dd7315') format('woff2');
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url('./Pretendard-Medium.subset.woff2?v=6f4e897a') format('woff2');
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url('./Pretendard-SemiBold.subset.woff2?v=4247dc5e') format('woff2');
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('./Pretendard-Bold.subset.woff2?v=78eb71c3') format('woff2');
+}

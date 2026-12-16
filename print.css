@@ -15,7 +15,8 @@
 #printDocument.print-measuring{
  --bg:#fff;--surface:#fff;--surface-soft:#fff;--surface-tint:#fff;--border:#bbb;--border-strong:#777;
  --text:#111;--text-muted:#111;--accent:#111;--accent-hover:#111;--on-accent:#fff;--danger:#111;--danger-bg:transparent;
- --code-bg:#fff;--image-bg:#fff;--shadow:none;
+ --surface-raised:#fff;--border-control:#777;
+ --code-bg:#fff;--image-bg:#fff;--image-pad:0;--image-border:transparent;--shadow:none;
  --syntax-keyword:#111;--syntax-type:#111;--syntax-builtin:#111;--syntax-string:#111;
  --syntax-comment:#444;--syntax-number:#111;--syntax-function:#111;--syntax-directive:#111;
  display:block!important;position:absolute;left:-100000px;top:0;width:180mm;background:#fff;color:#111
@@ -29,12 +30,14 @@
   color-scheme:light;
   --bg:#fff;--surface:#fff;--surface-soft:#fff;--surface-tint:#fff;--border:#bbb;--border-strong:#777;
   --text:#111;--text-muted:#111;--accent:#111;--accent-hover:#111;--on-accent:#fff;--danger:#111;--danger-bg:transparent;
-  --code-bg:#fff;--image-bg:#fff;--logo-bg:transparent;--shadow:none;--shadow-lg:none;
+  --surface-raised:#fff;--border-control:#777;
+  --code-bg:#fff;--image-bg:#fff;--image-pad:0;--image-border:transparent;--logo-bg:transparent;--logo-pad:0;--logo-border:transparent;--shadow:none;--shadow-lg:none;
   --syntax-keyword:#111;--syntax-type:#111;--syntax-builtin:#111;--syntax-string:#111;
   --syntax-comment:#444;--syntax-number:#111;--syntax-function:#111;--syntax-directive:#111
  }
  html,body{background:#fff!important;color:#111!important}
  body.printing-archive{margin:0!important;background:#fff!important;color:#111!important;font-size:9pt}
+ #printControls{display:none!important}
  body.printing-archive>*:not(#printDocument){display:none!important}
  body.printing-archive>#printDocument{display:block!important;color:#111;background:#fff;width:auto;margin:0;padding:0}
  #printDocument *{box-shadow:none!important;text-shadow:none!important}
@@ -59,7 +62,7 @@
  #printDocument .print-solution h3{font-size:9pt;margin:0 0 2mm;break-after:avoid;color:#111}
  #printDocument .print-answer-sheet{break-before:page;page-break-before:always}
  #printDocument .attached-figure{break-inside:avoid;margin:4mm auto;max-width:100%}
- #printDocument .attached-figure img{display:block;width:100%;height:auto;max-width:100%;max-height:225mm;object-fit:contain;margin:0}
+ #printDocument .attached-figure img{display:block;width:100%;height:auto;max-width:100%;max-height:225mm;object-fit:contain;margin:0;padding:0;border:0;border-radius:0}
  #printDocument pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;color:#111;border:1px solid #ddd;padding:3mm}
  /* Long code lines wrap on paper while retaining indentation. */
  #printDocument pre code{white-space:pre-wrap;overflow-wrap:anywhere}

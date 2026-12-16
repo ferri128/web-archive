@@ -27,8 +27,8 @@
  }
  function mount(entry,subject){
   current={entry,subject};preparedFor=null;mode='questions';const existing=document.querySelector('#printControls');if(existing)existing.remove();
-  const controls=document.createElement('section');controls.id='printControls';controls.className='print-controls';
-  controls.innerHTML=`<div class="print-control-row"><label for="printMode">인쇄 방식</label><select id="printMode">${Object.entries(modes).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select><button type="button" id="printArchive" class="secondary">인쇄 / PDF 저장</button></div><p>선택한 시험 전체를 A4로 출력한다. PDF로 저장할 수 있다. 하단 주소·날짜는 인쇄창의 ‘머리글 및 바닥글’을 끄면 사라진다.</p><p id="printFeedback" role="status"></p>`;
+  const controls=document.createElement('details');controls.id='printControls';controls.className='print-controls print-panel';
+  controls.innerHTML=`<summary><span>인쇄 / PDF 저장</span><span class="muted">A4 · 문제만 · 풀이 포함 · 해설지 분리</span></summary><div class="print-panel-body"><div class="print-control-row"><label for="printMode">인쇄 방식</label><select id="printMode">${Object.entries(modes).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select><button type="button" id="printArchive" class="secondary">인쇄 / PDF 저장</button></div><p>선택한 시험 전체를 A4로 출력한다. PDF로 저장할 수 있다. 하단 주소·날짜는 인쇄창의 ‘머리글 및 바닥글’을 끄면 사라진다.</p><p id="printFeedback" role="status"></p></div>`;
   document.querySelector('#readerContent .reader-path').insertAdjacentElement('afterend',controls);
   document.querySelector('#printMode').onchange=event=>mode=event.target.value;
   document.querySelector('#printArchive').onclick=print;

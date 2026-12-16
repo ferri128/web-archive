@@ -24,6 +24,7 @@
  function applyTheme(){
   theme=themeOverride==='dark'||themeOverride==='light'?themeOverride:systemTheme?.matches?'dark':'light';
   if(document.documentElement)document.documentElement.dataset.theme=theme;
+  $('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#0f1624':'#f7f9fd');
   const toggle=$('#themeToggle');
   if(toggle){
    toggle.setAttribute?.('aria-pressed',String(theme==='dark'));
@@ -53,11 +54,24 @@
  };
  const searchText=values=>normalize(values.join(' ')+' '+values.map(plain).join(' '));
  const questionText=question=>searchText([question.body,question.solution]);
+ const mathSymbols={int:'∫',iint:'∬',sum:'∑',sqrt:'√',infty:'∞',pi:'π',theta:'θ',times:'×',cdot:'·',le:'≤',ge:'≥'};
+ const excerptText=value=>plain(String(value??'')
+  .replace(/\\(?:begin|end)\{[^}]*\}/g,' ')
+  .replace(/\\([a-z]+)\b/gi,(_,command)=>Object.hasOwn(mathSymbols,command)?mathSymbols[command]:' ')
+  .replace(/[{}]/g,' ')).normalize('NFC');
  function snippet(question,words){
-  const content=plain([question.body,question.solution].filter(Boolean).join(' · '));
-  const offsets=words.map(word=>normalize(content).indexOf(normalize(plain(word)))).filter(offset=>offset>=0);
-  const start=offsets.length?Math.max(0,Math.min(...offsets)-24):0;
-  return (start?'…':'')+trimText(content.slice(start),90);
+  const content=excerptText([question.body,question.solution].filter(Boolean).join(' · '));
+  const terms=[...new Set(words.flatMap(word=>[word,excerptText(word)]).filter(Boolean))].sort((a,b)=>b.length-a.length);
+  const pattern=new RegExp(terms.map(word=>word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'giu');
+  const offset=content.search(pattern);
+  const start=Math.max(0,offset-24);
+  const context=(start?'…':'')+trimText(content.slice(start),90);
+  let end=0,html='';
+  for(const match of context.matchAll(pattern)){
+   html+=esc(context.slice(end,match.index))+'<mark>'+esc(match[0])+'</mark>';
+   end=match.index+match[0].length;
+  }
+  return html+esc(context.slice(end));
  }
  function create({getState,onAdd,onDelete,onStar,onEdit}){
   let filter=null,view='all',tagFilter='',searchTimer;
@@ -74,7 +88,8 @@
    const opened=new Set($$('#tree details[open]').map(node=>node.dataset.key));
    const years=[1,2,3,4,5,6].map(year=>({
     year,terms:[1,2].map(semester=>({
-     semester,subjects:state.subjects.filter(item=>inTerm(state,item,year,semester)),
+     semester,subjects:state.subjects.filter(item=>onEdit?inTerm(state,item,year,semester):
+      state.entries.some(entry=>entry.subject===item.id&&entry.year===year&&entry.semester===semester)),
     })).filter(term=>term.subjects.length||filter?.year===year&&filter.semester===term.semester),
    })).filter(item=>item.terms.length||filter?.year===item.year);
    function filterButton(scope,label,className='tree-filter'){
@@ -97,8 +112,9 @@
       const exams=['mid','final'].map(exam=>{
        const examScope={...scope,exam};
        const count=state.entries.filter(entry=>fields.every(key=>entry[key]===examScope[key])).length;
-       return filterButton(examScope,names[exam]+' <small>'+count+'</small>','tree-exam');
+       return onEdit||count?filterButton(examScope,names[exam]+' <small>'+count+'</small>','tree-exam'):'';
       }).join('');
+      if(!exams)return filterButton(scope,esc(item.name),'subject-branch tree-filter');
       return '<details class="subject-branch" data-key="'+esc(subjectKey)+'"'+(opened.has(subjectKey)||selected&&filter.subject===item.id?' open':'')+'><summary>'+filterButton(scope,esc(item.name))+'</summary><div class="exam-buttons">'+exams+'</div></details>';
      }).join('')||empty)+'</details>';
     }).join('')||empty)+'</details>';
@@ -116,20 +132,22 @@
   }
   function card(entry,matches){
    const bundle=!!entry.questions;
-   const excerpt=[...(entry.questions||[]).map(question=>question.body),entry.body,entry.solution].map(plain).find(Boolean);
-   const controls=onStar?'<div class="card-controls"><button type="button" class="danger card-delete" data-delete-entry="'+esc(entry.id)+'" aria-label="'+esc(entry.title)+' 삭제">삭제</button><button type="button" class="star'+(entry.starred?' on':'')+'" data-star="'+esc(entry.id)+'" aria-label="'+(entry.starred?'책갈피 해제':'책갈피 추가')+'">'+(entry.starred?'★':'☆')+'</button></div>':entry.starred?'<span class="star on" aria-label="책갈피">★</span>':'';
-   return '<article class="card" data-id="'+esc(entry.id)+'"><div class="card-top"><span class="pill '+esc(entry.type)+'">'+(bundle?'연도별 기출':names[entry.type])+'</span>'+controls+'</div><h3><a class="card-link" href="'+ArchiveReader.recordHash(entry.id)+'">'+ArchiveContent.cardTitle(entry)+'</a></h3><div class="card-path">'+esc(path(entry).join(' · '))+'</div>'+
+   const excerpt=[...(entry.questions||[]).map(question=>question.body),entry.body,entry.solution].map(excerptText).find(Boolean);
+   const controls=onStar?'<div class="card-controls"><details class="card-menu"><summary aria-label="기록 메뉴">⋯</summary><div class="card-menu-panel"><button type="button" class="danger card-delete" data-delete-entry="'+esc(entry.id)+'" aria-label="'+esc(entry.title)+' 삭제">삭제</button></div></details><button type="button" class="star'+(entry.starred?' on':'')+'" data-star="'+esc(entry.id)+'" aria-label="'+(entry.starred?'책갈피 해제':'책갈피 추가')+'">'+(entry.starred?'★':'☆')+'</button></div>':entry.starred?'<span class="star on" aria-label="책갈피">★</span>':'';
+   const matchChip=({number,context,kind})=>'<button type="button" class="match-chip" data-match-kind="'+kind+'" data-open-question="'+number+'">'+number+'번'+(context?' · '+context:'')+'</button>';
+   const complete=matches.filter(match=>match.kind==='all').length;
+   const summaries=[complete&&'전체 검색어 일치 '+complete+'개',matches.length>complete&&'일부 검색어 일치 '+(matches.length-complete)+'개'].filter(Boolean);
+   const more=matches.slice(3);
+   const matchMarkup=matches.length?'<div class="card-matches"><p class="match-summary" data-match-kind="'+(complete?'all':'partial')+'">'+summaries.join(' · ')+'</p>'+matches.slice(0,3).map(matchChip).join('')+
+    (more.length?'<details class="match-more"><summary>일치 문항 '+more.length+'개 더 보기</summary><div>'+more.map(matchChip).join('')+'</div></details>':'')+'</div>':'';
+   return '<article class="card" data-id="'+esc(entry.id)+'"><div class="card-top"><span class="pill '+esc(entry.type)+'">'+(bundle?'연도별 기출':names[entry.type])+'</span>'+controls+'</div><div class="card-head-meta"><h3><a class="card-link" href="'+ArchiveReader.recordHash(entry.id)+'">'+ArchiveContent.cardTitle(entry)+'</a></h3><div class="card-path">'+esc(path(entry).join(' · '))+'</div>'+(bundle?'<span class="card-count">문제 '+entry.questions.length+'개</span>':'')+'</div><div class="card-summary">'+
     (excerpt?'<p class="card-excerpt">'+esc(trimText(excerpt,130))+'</p>':'')+
-    (matches.length?'<div class="card-matches"><p class="match-summary">'+matches.map(match=>match.number+'번').join(' · ')+' 일치</p>'+matches.map(({number,context})=>'<button type="button" class="match-chip" data-open-question="'+number+'">'+number+'번'+(context?' · '+esc(context):'')+'</button>').join('')+'</div>':'')+
-    '<div class="tags">'+(bundle?'<span class="tag">문제 '+entry.questions.length+'개</span>':'')+tags(entry.tags).slice(0,4).map(tagMarkup).join('')+(entry.images?.length?'<span class="tag">이미지 '+entry.images.length+'</span>':'')+'</div><div class="card-bottom"><span>'+date(entry.updated)+'</span></div></article>';
+    matchMarkup+'</div>'+
+    '<div class="tags">'+tags(entry.tags).slice(0,4).map(tagMarkup).join('')+(entry.images?.length?'<span class="tag">이미지 '+entry.images.length+'</span>':'')+'</div><div class="card-bottom"><span>'+date(entry.updated)+'</span></div></article>';
   }
   function bindTags(container){
    $$(container+' [data-tag]').forEach(button=>button.onclick=()=>{
     tagFilter=button.dataset.tag;
-    filter=null;
-    view='all';
-    $('#search').value='#'+tagFilter;
-    $('#typeFilter').value='';
     if(ArchiveReader.isOpen())ArchiveReader.close();
     render();
     $('#search').focus();
@@ -137,8 +155,12 @@
   }
   function renderEntries(){
    clearTimeout(searchTimer);
+   if(!onEdit){
+    const types=new Set(getState().entries.map(entry=>entry.questions?'bundle':entry.type));
+    for(const option of $$('#typeFilter option'))option.hidden=!!option.value&&!option.selected&&!types.has(option.value);
+   }
    const query=normalize($('#search').value).trim(),type=$('#typeFilter').value,sort=$('#sort').value;
-   const words=query&&!tagFilter?query.split(/\s+/):[];
+   const words=query?query.split(/\s+/):[];
    const entries=[];
    for(const entry of getState().entries){
     if(filter&&!Object.entries(filter).every(([key,value])=>entry[key]===value))continue;
@@ -150,12 +172,15 @@
      const metadata=searchText([entry.title,entry.examYear,entry.tags,...tags(entry.tags).map(tag=>"#"+tag),subject(entry.subject)]);
      const questions=(entry.questions||[]).map(questionText);
      const haystack=[metadata,questionText(entry),...questions].join(' ');
-     if(!words.every(word=>haystack.includes(word)))continue;
+     const all=words.every(word=>haystack.includes(word));
+     if(!all&&(!entry.questions||!words.some(word=>haystack.includes(word))))continue;
      const matching=questions.map((value,index)=>({value,index})).filter(({value})=>words.some(word=>value.includes(word)));
-     const complete=matching.filter(({value})=>words.every(word=>value.includes(word)||metadata.includes(word)));
-     for(const {index} of complete.length?complete:matching){
-      matches.push({number:index+1,context:snippet(entry.questions[index],words)});
+     for(const {value,index} of matching){
+      const kind=words.every(word=>value.includes(word)||metadata.includes(word))?'all':'partial';
+      matches.push({number:index+1,context:snippet(entry.questions[index],words),kind});
      }
+     if(!all&&!matches.length)continue;
+     matches.sort((a,b)=>Number(b.kind==='all')-Number(a.kind==='all'));
     }
     entries.push({entry,matches});
    }
@@ -170,15 +195,23 @@
    const title=scope.length?scope.slice(filter?.subject?2:0).join(' · '):view==='star'?'책갈피':'모든 기록';
    $('#listTitle').innerHTML=esc(title)+' <span>'+entries.length+'</span>';
    $('#crumb').textContent=scope.length?scope.join(' / '):title;
-   $('#activeFilter').innerHTML=filter||tagFilter?'<button type="button" id="clearFilter">'+esc(tagFilter?'#'+tagFilter:scope.join(' · '))+'　×</button>':'';
-   if($('#clearFilter'))$('#clearFilter').onclick=()=>{filter=null;if(tagFilter)$('#search').value='';tagFilter='';render();};
+   const chips=[
+    ['scope',scope.join(' · ')],['type',type&&$('#typeFilter').selectedOptions?.[0]?.textContent],
+    ['tag',tagFilter&&'#'+tagFilter],['search',query&&$('#search').value.trim()],
+   ].filter(([,label])=>label);
+   const actions={scope:()=>filter=null,type:()=>$('#typeFilter').value='',tag:()=>tagFilter='',search:()=>$('#search').value=''};
+   $('#activeFilter').innerHTML=chips.map(([key,label])=>'<button type="button" class="filter-chip" data-clear-filter="'+key+'" aria-label="'+esc(label)+' 해제">'+esc(label)+' <span aria-hidden="true">×</span></button>').join('')+
+    (chips.length?'<button type="button" id="clearFilter">전체 해제</button>':'');
+   const clearAll=$('#clearFilter');
+   if(clearAll)clearAll.onclick=()=>{Object.values(actions).forEach(clear=>clear());render();$('#search').focus();};
+   $$('[data-clear-filter]').forEach(button=>button.onclick=()=>{actions[button.dataset.clearFilter]();render();($('#activeFilter button')||$('#search')).focus();});
    $('#entries').innerHTML=entries.length?entries.map(({entry,matches})=>card(entry,matches)).join(''):
-    '<div class="empty"><h3>'+(query||type?'찾는 기록이 없다.':view==='star'?'책갈피에 담은 기록이 없다.':'표시할 기록이 없다.')+'</h3>'+
-    (query||type?'<p>검색어나 유형 필터를 바꿔 다시 찾는다.</p>':'')+(onAdd?'<button type="button" class="primary" id="emptyAdd">＋ 기록 남기기</button>':'')+'</div>';
+    '<div class="empty"><h3>'+(chips.length?'찾는 기록이 없다.':view==='star'?'책갈피에 담은 기록이 없다.':'표시할 기록이 없다.')+'</h3>'+
+    (chips.length?'<p>검색어나 필터를 바꿔 다시 찾는다.</p>':'')+(onAdd?'<button type="button" class="primary" id="emptyAdd">＋ 기록 남기기</button>':'')+'</div>';
    if(onAdd&&$('#emptyAdd'))$('#emptyAdd').onclick=onAdd;
    $$('.card').forEach(node=>{
     const link=node.querySelector('.card-link');
-    node.onclick=event=>{if(!event.target.closest('a,button'))openReader(node.dataset.id,undefined,link);};
+    node.onclick=event=>{if(!event.target.closest('a,button,.card-menu,.match-more'))openReader(node.dataset.id,undefined,link);};
     link.onclick=event=>{
      if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button>0)return;
      event.preventDefault();
@@ -193,13 +226,17 @@
   function render(){
    $('#total').textContent=getState().entries.length;
    $$('.nav').forEach(button=>button.classList.toggle('active',button.dataset.view===view&&!filter));
+   if(!onEdit){
+    const {entries}=getState();
+    const star=$('.nav[data-view="star"]');
+    if(star&&!entries.some(entry=>entry.starred))star.remove();
+   }
    renderTree();
    renderEntries();
   }
   function reset(){
    filter=null;
    view='all';
-   if(tagFilter)$('#search').value='';
    tagFilter='';
   }
   function openReader(id,questionNumber,trigger){
@@ -212,14 +249,15 @@
     const questions=entry.questions||[entry];
     const expanded=solutionsExpanded();
     const label=bundle?'기출 묶음':'기록';
-    const questionNav=bundle?'<nav class="question-tabs reader-question-nav" aria-label="문제 번호 바로가기">'+questions.map((_,index)=>'<button type="button" data-jump-question="'+(index+1)+'" aria-controls="readQuestion'+(index+1)+'">'+(index+1)+'번</button>').join('')+'</nav><div class="solution-controls"><button type="button" class="secondary" id="expandSolutions">풀이 전체 펼치기</button><button type="button" class="secondary" id="collapseSolutions">풀이 전체 접기</button></div>':'';
+    const questionNav=bundle?'<nav class="question-tabs reader-question-nav" aria-label="문제 번호 바로가기">'+'<div class="reader-nav-status"><button type="button" class="reader-sticky-back">← 목록으로</button><span class="reader-progress">1 / '+questions.length+'</span></div><div class="reader-question-tabs">'+questions.map((_,index)=>'<button type="button" data-jump-question="'+(index+1)+'" aria-controls="readQuestion'+(index+1)+'">'+(index+1)+'번</button>').join('')+'</div></nav><div class="solution-controls"><button type="button" class="secondary" id="expandSolutions">풀이 전체 펼치기</button><button type="button" class="secondary" id="collapseSolutions">풀이 전체 접기</button></div>':'';
     content.innerHTML='<div class="dialog-head"><div class="reader-meta"><span class="pill '+esc(entry.type)+'">'+(bundle?esc(ArchiveContent.examTitle(entry).yearLabel)+' 기출':names[entry.type])+'</span>'+
      (bundle?'<span>문제 '+questions.length+'개</span>':date(entry.updated)?'<span>'+date(entry.updated)+' 수정</span>':'')+
      '</div><button type="button" class="reader-back" id="closeReader">← 목록으로</button></div><h2 class="reader-title">'+esc(entry.title)+'</h2><div class="reader-path">'+esc(path(entry).join(' / '))+'</div>'+questionNav+
-     questions.map((question,index)=>'<section class="bundle-question" id="readQuestion'+(index+1)+'"><h3>'+(bundle?(index+1)+'번 문제':'문제 · 개념')+'</h3><div class="prose">'+ArchiveContent.markdown(question.body||'아직 작성한 내용이 없다.')+'</div><div class="reader-images">'+ArchiveImages.gallery(question.images,question.imageWidths,bundle?(index+1)+'번 문제 이미지':undefined)+'</div><details class="question-solution"'+(expanded?' open':'')+'><summary>'+(bundle?'풀이 · 정답':'나의 풀이 · 생각')+'</summary><div class="prose">'+ArchiveContent.markdown(question.solution?.trim()||'아직 작성한 풀이가 없다.')+'</div></details></section>').join('')+
+     questions.map((question,index)=>'<section class="bundle-question" id="readQuestion'+(index+1)+'"><h3>'+(bundle?(index+1)+'번 문제':'문제 · 개념')+'</h3><div class="prose">'+ArchiveContent.markdown(question.body||'아직 작성한 내용이 없다.')+'</div><div class="reader-images">'+ArchiveImages.gallery(question.images,question.imageWidths,bundle?(index+1)+'번 문제 이미지':undefined)+'</div><details class="question-solution"'+(expanded?' open':'')+'><summary>'+(bundle?'풀이 · 정답':onEdit?'나의 풀이 · 생각':'풀이 · 생각')+'</summary><div class="prose">'+ArchiveContent.markdown(question.solution?.trim()||'아직 작성한 풀이가 없다.')+'</div></details></section>').join('')+
      '<div class="tags">'+tags(entry.tags).map(tagMarkup).join('')+'</div>'+
      (onEdit?'<div class="reader-actions"><button type="button" class="danger" id="deleteEntry">'+label+' 삭제</button><div><button type="button" class="secondary" id="readerStar">'+(entry.starred?'★ 책갈피 해제':'☆ 책갈피')+'</button><button type="button" class="primary" id="editEntry">'+label+' 수정 ↗</button></div></div>':'');
     if(bundle){
+     $('.reader-sticky-back').onclick=()=>ArchiveReader.close();
      $('#expandSolutions').onclick=()=>setSolutionsExpanded(true);
      $('#collapseSolutions').onclick=()=>setSolutionsExpanded(false);
     }
@@ -243,7 +281,6 @@
   function start(){
    $$('.nav').forEach(button=>button.onclick=()=>{reset();view=button.dataset.view;render();sidebar(false);});
    $('#search').oninput=()=>{
-    tagFilter='';
     clearTimeout(searchTimer);
     searchTimer=setTimeout(renderEntries,100);
    };
@@ -257,7 +294,14 @@
    }
    $('#mobileMenu').onclick=()=>sidebar($('#mobileMenu').getAttribute?.('aria-expanded')!=='true');
    if($('#sidebarBackdrop'))$('#sidebarBackdrop').onclick=()=>{sidebar(false);$('#mobileMenu').focus();};
+   document.addEventListener('click',event=>{
+    $$('.card-menu[open]').forEach(menu=>{if(!menu.contains(event.target))menu.open=false;});
+   });
    document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){
+     const menu=$('.card-menu[open]');
+     if(menu){event.preventDefault();menu.open=false;menu.querySelector('summary').focus();return;}
+    }
     if(event.key==='Escape'&&$('#mobileMenu').getAttribute?.('aria-expanded')==='true'){
      sidebar(false);
      $('#mobileMenu').focus();

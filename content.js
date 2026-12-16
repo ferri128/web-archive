@@ -30,7 +30,7 @@ function highlight(source,language){
 }
 function markdown(value){
  const tokens=[];
- const text=String(value).replace(/(?<fence>`{3,})[^\n]*\n[\s\S]*?(?:\k<fence>(?!`)|$)|`[^`\n]+`|\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|(?<!\\)\$(?!\$)[^$\n]+?\$/g,raw=>{
+ const text=String(value).replace(/(?<fence>`{3,})[^\n]*\n[\s\S]*?(?:\k<fence>(?!`)|$)|`[^`\n]+`|\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|(?<!\\)\$(?!\$)[^$\n]+?\$/g,(raw,_fence,offset)=>{
   let html;
   if(raw.startsWith('```'))html='<pre><code>'+highlight(raw.slice(raw.indexOf('\n')+1).replace(new RegExp(raw.match(/^`+/)[0]+'$'),''),raw.slice(raw.match(/^`+/)[0].length,raw.indexOf('\n')).trim().toLowerCase())+'</code></pre>';
   else if(raw.startsWith('`'))html='<code>'+escape(raw.slice(1,-1))+'</code>';
@@ -38,7 +38,7 @@ function markdown(value){
    const display=raw.startsWith('$$')||raw.startsWith('\\['),width=raw.startsWith('$')&&!display?1:2;
    const source=raw.slice(width,-width);
    try{html=globalThis.katex.renderToString(source,{displayMode:display,throwOnError:true,trust:false,strict:'ignore',maxExpand:1000});}
-   catch(error){html='<span class="math-error" title="'+escape(error.message)+'">'+escape(raw)+'</span>';}
+   catch(error){html='<span class="math-error" data-source-start="'+offset+'" title="'+escape(error.message)+'">'+escape(raw)+'</span>';}
   }
   const token='\uE000'+tokens.length+'\uE001';tokens.push(html);return token;
  });
