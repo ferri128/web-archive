@@ -19,10 +19,17 @@
  --code-bg:#fff;--image-bg:#fff;--image-pad:0;--image-border:transparent;--shadow:none;
  --syntax-keyword:#111;--syntax-type:#111;--syntax-builtin:#111;--syntax-string:#111;
  --syntax-comment:#444;--syntax-number:#111;--syntax-function:#111;--syntax-directive:#111;
+ --border-subtle:#ddd;--accent-soft:#fff;--accent-ring:transparent;--inverse-bg:#fff;--inverse-fg:#111;
+ --sticky-bg:#fff;--sticky-shadow:none;--shadow-sm:none;--shadow-lg:none;--mark-bg:transparent;--mark-text:#111;
+ --pill-note-bg:#fff;--pill-note-fg:#111;--pill-problem-bg:#fff;--pill-problem-fg:#111;
+ --sidebar-bg:#fff;--card-shadow:none;--card-shadow-hover:none;
  display:block!important;position:absolute;left:-100000px;top:0;width:180mm;background:#fff;color:#111
 }
 #printDocument.print-measuring .prose{font-size:9pt;line-height:1.7}
 #printDocument.print-measuring .katex{font-size:1em}
+/* 화면 리더의 글줄 폭 제한은 A4 본문에 적용하지 않는다. 수식 측정과 출력의 폭이 같아야 한다. */
+#printDocument .prose,
+#printDocument .prose>*{max-width:none}
 
 @page{size:A4 portrait;margin:16mm 15mm 18mm}
 @media print{
@@ -33,7 +40,11 @@
   --surface-raised:#fff;--border-control:#777;
   --code-bg:#fff;--image-bg:#fff;--image-pad:0;--image-border:transparent;--logo-bg:transparent;--logo-pad:0;--logo-border:transparent;--shadow:none;--shadow-lg:none;
   --syntax-keyword:#111;--syntax-type:#111;--syntax-builtin:#111;--syntax-string:#111;
-  --syntax-comment:#444;--syntax-number:#111;--syntax-function:#111;--syntax-directive:#111
+  --syntax-comment:#444;--syntax-number:#111;--syntax-function:#111;--syntax-directive:#111;
+  --border-subtle:#ddd;--accent-soft:#fff;--accent-ring:transparent;--inverse-bg:#fff;--inverse-fg:#111;
+  --sticky-bg:#fff;--sticky-shadow:none;--shadow-sm:none;--mark-bg:transparent;--mark-text:#111;
+  --pill-note-bg:#fff;--pill-note-fg:#111;--pill-problem-bg:#fff;--pill-problem-fg:#111;
+  --sidebar-bg:#fff;--card-shadow:none;--card-shadow-hover:none
  }
  html,body{background:#fff!important;color:#111!important}
  body.printing-archive{margin:0!important;background:#fff!important;color:#111!important;font-size:9pt}

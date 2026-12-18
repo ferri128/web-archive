@@ -24,7 +24,7 @@
  function applyTheme(){
   theme=themeOverride==='dark'||themeOverride==='light'?themeOverride:systemTheme?.matches?'dark':'light';
   if(document.documentElement)document.documentElement.dataset.theme=theme;
-  $('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#0f1624':'#f7f9fd');
+  $('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#191817':'#faf9f7');
   const toggle=$('#themeToggle');
   if(toggle){
    toggle.setAttribute?.('aria-pressed',String(theme==='dark'));
